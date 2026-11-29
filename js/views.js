@@ -28,7 +28,7 @@ function board(){
   if(!open.length)h+='<div class="empty">열려 있는 공고가 없습니다.</div>';
   open.sort(function(a,b){return score(me,b).s-score(me,a).s}).forEach(function(r){
    var sc=score(me,r),done=r.apps.indexOf(me.id)>-1,lock=!canApply(me,r);
-   h+='<div class="card'+(lock?' locked':'')+'"><div class="row"><div><strong>'+head(r)+'</strong><div class="tags">'+tags(r)+(lock?'<span class="tag warn">단골 우선 공개 중</span>':'')+(sc.s>=80?'<span class="tag hot">나와 잘 맞음</span>':'')+'<span class="tag">지원 '+r.apps.length+'명</span></div>'+(r.note?'<div class="mute">'+esc(r.note)+'</div>':'')+'</div>'+
+   h+='<div class="card'+(lock?' locked':'')+'"><div class="row"><div><strong>'+head(r)+'</strong><div class="tags">'+tags(r)+(lock?'<span class="tag warn">단골 우선 공개 중</span>':'')+(conflictFor(me.id,r)?'<span class="tag warn">일정 겹침</span>':'')+(sc.s>=80?'<span class="tag hot">나와 잘 맞음</span>':'')+'<span class="tag">지원 '+r.apps.length+'명</span></div>'+(r.note?'<div class="mute">'+esc(r.note)+'</div>':'')+'</div>'+
    '<div style="text-align:right"><div class="pay">'+won(r.pay)+'</div>'+(lock?'<span class="mute">'+cd(r)+' 후 지원 가능</span>':'<button class="btn sm" data-act="apply" data-id="'+r.id+'">'+(done?'지원 취소':'지원하기')+'</button>')+'</div></div>'+
    '<div class="mute" style="margin-top:6px">맞춤 점수 '+sc.s+'점'+(sc.why?' ('+sc.why+')':'')+'</div></div>'});
  }

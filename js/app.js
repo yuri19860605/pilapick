@@ -4,16 +4,16 @@ function copyText(t){function ok(){toast("알림 문구를 복사했습니다. �
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fb)}else{fb()}}
 function render(){
  var au=S.tab==="auth";
- if(!au){if(S.tab==="my"&&!S.user)S.tab="board";if(S.tab!=="my"){if(S.role==="member")S.tab="trial";else if(S.role==="teacher"&&S.tab==="trial")S.tab="board"}}
+ if(!au){if(S.tab==="my"&&!S.user)S.tab="board";if(S.tab!=="my"&&S.tab!=="sched"){if(S.role==="member")S.tab="trial";else if(S.role==="teacher"&&S.tab==="trial")S.tab="board"}}
  document.querySelectorAll("[data-role]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.role===S.role)});
  g("seg").style.display=S.user?"none":"";
  g("who").innerHTML=S.user?'<span class="tag hot">'+ROLE[S.user.role]+'</span> <strong>'+esc(S.user.name)+'</strong> <button class="btn ghost sm" data-act="logout">로그아웃</button>':'<button class="btn sm" data-act="login">로그인 · 가입</button>';
  document.querySelector(".tabs").style.display=au?"none":"";
- document.querySelectorAll("[data-tab]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===S.tab);b.style.display=(b.dataset.tab==="my"?!!S.user:(S.role==="member"?b.dataset.tab==="trial":(S.role==="teacher"?b.dataset.tab!=="trial":true)))?"":"none"});
+ document.querySelectorAll("[data-tab]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===S.tab);b.style.display=(b.dataset.tab==="my"?!!S.user:b.dataset.tab==="sched"?true:(S.role==="member"?b.dataset.tab==="trial":(S.role==="teacher"?b.dataset.tab!=="trial":true)))?"":"none"});
  g("hero").innerHTML=au?"":hero();var tt=g("ttl");tt.innerHTML=(S.role==="center"&&S.center.name)?ICON[S.center.type]+" "+esc(S.center.name)+"<small>필라픽으로 대강·구인·체험을 관리 중</small>":"필라픽<small>회원·센터·강사를 하나로 잇는 필라픽</small>";
- g("app").innerHTML=au?auth():(S.tab==="my"?my():(S.tab==="board"?board():(S.tab==="trial"?trial():pay())))}
+ g("app").innerHTML=au?auth():(S.tab==="my"?my():S.tab==="sched"?sched():(S.tab==="board"?board():(S.tab==="trial"?trial():pay())))}
 
-var GATE={post:1,apply:1,tapply:1,addtrial:1,fav:1,review:1};
+var GATE={post:1,apply:1,tapply:1,addtrial:1,fav:1,review:1,seek:1,book:1,cancelbk:1,buypass:1,addcls:1};
 document.addEventListener("click",function(e){
  var b=e.target.closest("button");if(!b)return;
  if(b.dataset.role){S.role=b.dataset.role;S.tab=b.dataset.role==="member"?"trial":"board";save();return render()}
@@ -29,6 +29,7 @@ document.addEventListener("click",function(e){
  if(a==="logout"){if(sb)sb.auth.signOut();S.user=null;S.tab=S.role==="member"?"trial":"board";save();render();return toast("로그아웃했습니다")}
  if(GATE[a]&&!S.user){S.am="login";S.tab="auth";render();return toast("로그인하면 이용할 수 있어요")}
  var r=S.reqs.filter(function(x){return x.id===id})[0];
+ var sm=schedAct(a,b);if(sm!==undefined){save();render();if(sm)toast(sm);return}
  if(a==="reg"){var tid=b.dataset.t,ri=S.center.regulars.indexOf(tid),tn=(T(tid)||{name:""}).name;
   if(ri>-1){S.center.regulars.splice(ri,1);toast(tn+" 강사를 단골에서 해제했습니다")}else{S.center.regulars.push(tid);toast(tn+" 강사를 단골로 지정했습니다")}}
  if(a==="open"){r.pri.until=0;toast("전체에 공개했습니다")}
@@ -39,7 +40,7 @@ document.addEventListener("click",function(e){
   var pp0=makePri(g("f-type").value);
   S.reqs.unshift({id:"r"+Date.now(),date:d,time:tm,type:g("f-type").value,form:g("f-form").value,area:q.area,gu:q.gu,dong:q.dong,pay:p,kind:g("f-kind").value,jt:g("f-jt").value,note:g("f-note").value.trim(),apps:[],chosen:null,added:false,mine:true,pri:pp0.pri});toast(pp0.msg||"요청을 올렸습니다")}
  if(a==="del"){S.reqs=S.reqs.filter(function(x){return x.id!==id});toast("요청을 삭제했습니다")}
- if(a==="apply"){if(!canApply(T(S.me),r)){return toast("단골 강사 우선 공개 중입니다")}var i=r.apps.indexOf(S.me);if(i>-1){r.apps.splice(i,1);toast("지원을 취소했습니다")}else{r.apps.push(S.me);toast("지원했습니다. 센터 확정을 기다리세요")}}
+ if(a==="apply"){if(!canApply(T(S.me),r)){return toast("단골 강사 우선 공개 중입니다")}var i=r.apps.indexOf(S.me);if(i>-1){r.apps.splice(i,1);toast("지원을 취소했습니다")}else{var cf=conflictFor(S.me,r);if(cf&&!confirm("이 시간에 \'"+cf+"\' 일정이 있어요. 그래도 지원할까요?"))return;r.apps.push(S.me);toast("지원했습니다. 센터 확정을 기다리세요")}}
  if(a==="pick"){r.chosen=b.dataset.t;toast(T(r.chosen).name+" 강사로 확정했습니다")}
  if(a==="addpay"){S.sess.push({id:"s"+Date.now(),tid:r.chosen,date:r.date,title:r.type+" 대강",pay:r.pay});r.added=true;toast("정산에 추가했습니다")}
  if(a==="addsess"){var n=g("p-n").value.trim(),pp=parseInt(g("p-p").value,10),dd=g("p-d").value;
@@ -97,7 +98,7 @@ try{if(window.claude&&window.claude.use){window.claude.use("db").then(function(d
  DREF.onSnapshot(function(snap){
   if(!snap.exists){LASTJ=shared();DREF.set({json:LASTJ}).catch(function(){});return}
   var d=snap.data(),j=d&&d.json;if(!j||j===LASTJ)return;
-  try{var n=JSON.parse(j);S.center=n.center||S.center;S.teachers=n.teachers||S.teachers;S.reqs=n.reqs||S.reqs;S.sess=n.sess||S.sess;S.trials=n.trials||S.trials;if(!S.center.regulars)S.center.regulars=[];LASTJ=j;
+  try{var n=JSON.parse(j);S.center=n.center||S.center;S.teachers=n.teachers||S.teachers;S.reqs=n.reqs||S.reqs;S.sess=n.sess||S.sess;S.trials=n.trials||S.trials;S.classes=n.classes||S.classes;S.books=n.books||S.books;S.passes=n.passes||S.passes;S.sched=n.sched||S.sched;if(!S.center.regulars)S.center.regulars=[];LASTJ=j;
    if(!T(S.me))S.me=S.teachers[0].id;
    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
    var ae=document.activeElement;if(!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)))render()}catch(e){}

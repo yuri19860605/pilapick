@@ -8,17 +8,19 @@ function priActive(r){return !!(r.pri&&r.pri.until>Date.now()&&!r.chosen)}
 function priLeft(r){return r.pri?r.pri.until-Date.now():0}
 function canApply(t,r){return !priActive(r)||r.pri.to.indexOf(t.id)>-1}
 function isReg(id){return S.center.regulars.indexOf(id)>-1}
-function regTargets(type){return S.center.regulars.map(T).filter(function(t){return t&&t.skills.indexOf(type)>-1}).map(function(t){return t.id})}
+function regTargets(type,date,time,excl){return S.center.regulars.map(T).filter(function(t){return t&&t.id!==excl&&t.skills.indexOf(type)>-1&&!(date&&busy(t.id,date,time))}).map(function(t){return t.id})}
 function alertsFor(t){return S.reqs.filter(function(r){return priActive(r)&&r.pri.to.indexOf(t.id)>-1&&r.apps.indexOf(t.id)<0})}
 function leftLabel(ms){var m=Math.max(1,Math.ceil(ms/60000));return m>=60?Math.floor(m/60)+"시간 "+(m%60?(m%60)+"분":""):m+"분"}
 function cd(r){return '<b data-until="'+r.pri.until+'">'+leftLabel(priLeft(r))+'</b>'}
 
-/* 공고 등록 시 우선 알림 대상 계산 */
+/* 우선 알림 대상 계산: 종목이 맞고, 그 시간에 일정이 겹치지 않는 단골 강사만 */
+function priFor(type,date,time,min,excl){
+ var to=regTargets(type,date,time,excl);
+ if(to.length)return{pri:{until:Date.now()+min*60000,to:to},msg:"단골 강사 "+to.length+"명에게 먼저 알렸습니다"};
+ return{pri:null,msg:S.center.regulars.length?"종목이 맞고 시간이 비는 단골 강사가 없어 전체에 바로 공개했습니다":"단골 강사를 먼저 지정하면 우선 알림을 쓸 수 있어요. 전체에 공개했습니다"}}
 function makePri(type){
  var el=g("f-pri");if(!el||!el.checked)return{pri:null,msg:""};
- var to=regTargets(type);
- if(to.length)return{pri:{until:Date.now()+parseInt(g("f-win").value,10)*60000,to:to},msg:"단골 강사 "+to.length+"명에게 먼저 알렸습니다"};
- return{pri:null,msg:S.center.regulars.length?"종목이 맞는 단골 강사가 없어 전체에 바로 공개했습니다":"단골 강사를 먼저 지정하면 우선 알림을 쓸 수 있어요. 전체에 공개했습니다"}}
+ return priFor(type,g("f-date").value,g("f-time").value,parseInt(g("f-win").value,10))}
 
 /* ---------- 화면 조각 ---------- */
 function regCard(){var rg=S.center.regulars;

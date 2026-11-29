@@ -15,7 +15,7 @@ function fill(p,l,arr){if(l==="d"){g(p+"-dl").innerHTML=arr.map(function(x){retu
 function score(t,r){var wd=new Date(r.date+"T00:00:00").getDay(),a=0,why=[];
  if(t.skills.indexOf(r.type)>-1){a+=50;why.push("종목 일치")}
  if(t.area===r.area){a+=20;why.push("지역 일치");if(t.gu&&t.gu===r.gu){a+=10;why.push("구 일치")}}
- if(r.kind==="job"){a+=20}else if(t.days.indexOf(wd)>-1){a+=20;why.push("요일 가능")}
+ if(r.kind==="job"){a+=20}else if(busy(t.id,r.date,r.time)){a-=40;why.push("일정 겹침")}else if(t.days.indexOf(wd)>-1){a+=20;why.push("요일 가능")}
  return{s:a,why:why.join(" · ")}}
 function head(r){return (r.kind==="job"?"[구인·"+(r.jt||"")+"] 마감 "+dlabel(r.date):"[대강] "+dlabel(r.date)+" "+r.time)+" · "+ICON[r.type]+" "+r.type}
 function stars(n){return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n)}
